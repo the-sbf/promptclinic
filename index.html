@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prompt Clinic</title>
+<style>
+:root{--bg:#F4F5F7;--surface:#FFFFFF;--ink:#14161F;--mute:#5B6070;--line:#DFE2E8;--aib:#EDEFF3;--p:#E0532A;--a:#2B74DB;--f:#11966A;--r:#8A3CC2;--good:#11966A;--bad:#D23F3F;--warn:#C98A0B;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+.app{height:100%;display:flex;flex-direction:column;max-width:1024px;margin:0 auto;background:var(--bg)}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surface);flex:none}
+.bar h1{font-size:16px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em}
+.bar .step{margin-left:auto;font:12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);white-space:nowrap}
+.logo{width:26px;height:26px;border-radius:7px;display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:4px;background:var(--ink);flex:none}
+.logo i{border-radius:2px}
+.logo i:nth-child(1){background:var(--p)}.logo i:nth-child(2){background:var(--a)}.logo i:nth-child(3){background:var(--f)}.logo i:nth-child(4){background:var(--r)}
+.btn{font-weight:600;font-size:14px;line-height:1.3;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px;text-align:left;transition:border-color .15s,transform .1s}
+.btn:hover{border-color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,.tap:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink);text-align:center}
+.btn.ghost{background:transparent;border-style:dashed;color:var(--mute)}
+.btn[disabled]{opacity:.45;cursor:default}
+.chat{overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.msg{max-width:88%;padding:10px 13px;border-radius:14px;animation:pop .25s ease-out}
+.msg.ai{background:var(--aib);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.me{background:var(--ink);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.msg.sys{align-self:center;background:transparent;color:var(--mute);font-size:13px;text-align:center;padding:4px 10px;border:1px dashed var(--line);border-radius:999px}
+.msg p{margin:0 0 6px}.msg p:last-child{margin-bottom:0}
+.msg ul,.msg ol{margin:4px 0 6px;padding-left:20px}.msg li{margin:2px 0}
+.who{display:block;font:600 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);margin-bottom:2px}
+.msg.me .who{color:#AEB3C2}
+.msg.typing{display:inline-flex;gap:4px;padding:13px 14px}
+.msg.typing i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:dot 1s infinite}
+.msg.typing i:nth-child(2){animation-delay:.15s}.msg.typing i:nth-child(3){animation-delay:.3s}
+.coach{border-left:4px solid var(--ink);background:var(--surface);padding:9px 12px;border-radius:0 10px 10px 0;font-size:14px;animation:pop .25s ease-out}
+.coach b{font-weight:700}
+.seg{border-radius:4px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.seg.P{background:color-mix(in srgb,var(--p) 18%,transparent);box-shadow:inset 0 -2px var(--p)}
+.seg.A{background:color-mix(in srgb,var(--a) 18%,transparent);box-shadow:inset 0 -2px var(--a)}
+.seg.F{background:color-mix(in srgb,var(--f) 18%,transparent);box-shadow:inset 0 -2px var(--f)}
+.seg.R{background:color-mix(in srgb,var(--r) 18%,transparent);box-shadow:inset 0 -2px var(--r)}
+.msg.me .seg{color:#fff;background:color-mix(in srgb,currentColor 0%,transparent)}
+.msg.me .seg.P{box-shadow:inset 0 -3px var(--p)}.msg.me .seg.A{box-shadow:inset 0 -3px #6FA8F5}.msg.me .seg.F{box-shadow:inset 0 -3px #3FD39F}.msg.me .seg.R{box-shadow:inset 0 -3px #C38BEB}
+.ess{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;white-space:nowrap}
+.ess::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px max(6%,18px);background:var(--bg);overflow-y:auto;animation:pop .3s ease-out}
+.screen h2{font-size:clamp(22px,4vw,30px);line-height:1.1;letter-spacing:-.02em;margin:0}
+.screen p{margin:0;max-width:60ch;color:var(--ink)}
+.screen .lede{color:var(--mute)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+@keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.main{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+.scroll{flex:1;overflow-y:auto;padding:12px 16px 18px}
+.inner{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.chart{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--ink);flex:none;font-size:16px}
+.chart h2{font-size:16px;margin:0;letter-spacing:-.01em}
+.chart p{margin:0;font-size:13.5px;color:var(--mute)}
+.chat{padding:0;overflow:visible}
+#stage{display:grid;gap:12px}
+.q{font-weight:700;font-size:15px;margin:4px 0 0}
+.sub{font-size:13px;color:var(--mute);margin:-8px 0 0}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chip2{--c:var(--line);border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:10px;cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;transition:all .15s}
+.chip2::before{content:"";width:14px;height:14px;border-radius:4px;border:2px solid var(--cc);flex:none}
+.chip2[aria-pressed=true]{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 12%,#fff)}
+.chip2[aria-pressed=true]::before{background:var(--cc)}
+.chip2:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.chip2[disabled]{cursor:default}
+.fb{display:grid;gap:6px}
+.fbi{font-size:14px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--cc);border-radius:0 10px 10px 0;padding:8px 10px}
+.fbi .mk{font-weight:800;margin-right:4px}
+.fbi .ok{color:var(--good)}.fbi .no{color:var(--bad)}
+.tx{display:grid;gap:8px}
+.tx .btn{font-weight:500;font-size:14px;line-height:1.45}
+.tx .btn.wrong{border-color:var(--bad);opacity:.7}
+.tx .btn.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 8%,#fff);opacity:1}
+.verdict{font-size:14px}
+.next{display:flex;justify-content:flex-end}
+.dots{display:flex;gap:5px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#D0D4DC}
+.dots i.on{background:var(--ink)}
+.dots i.done{background:var(--good)}
+.summary{display:grid;gap:8px}
+.summary .row{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:14px}
+.summary .row .av{width:34px;height:34px;font-size:14px}
+.summary .miss{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.summary .miss span{width:12px;height:12px;border-radius:3px;background:var(--cc)}
+@media (max-width:560px){.chips{grid-template-columns:repeat(2,minmax(0,1fr))}.scroll{padding:10px 12px 14px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h1>Prompt Clinic</h1><span class="dots" id="dots" aria-hidden="true"></span><span class="step" id="step"></span></header>
+  <main class="main" id="main"><div class="scroll" id="scroll"><div class="inner" id="inner"></div></div></main>
+</div>
+<script>
+{
+const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+function makeChat(el){
+  let token=0;
+  const down=()=>{el.scrollTop=el.scrollHeight};
+  function add(role,html,opts){
+    opts=opts||{};const my=token;
+    return new Promise(res=>{
+      const put=()=>{if(my!==token)return res(null);const d=document.createElement('div');d.className='msg '+role;d.innerHTML=(opts.who?'<span class="who">'+opts.who+'</span>':'')+html;el.appendChild(d);down();res(d)};
+      if(role==='ai'&&!RM){const t=document.createElement('div');t.className='msg ai typing';t.setAttribute('aria-label','AI is typing');t.innerHTML='<i></i><i></i><i></i>';el.appendChild(t);down();
+        setTimeout(()=>{t.remove();put()},opts.delay!=null?opts.delay:Math.min(1500,550+html.length*1.5))}
+      else put();
+    });
+  }
+  function note(html,cls){const d=document.createElement('div');d.className=cls||'coach';d.innerHTML=html;el.appendChild(d);down();return d}
+  function clear(){token++;el.innerHTML=''}
+  return{add,note,clear,down};
+}
+function segs(parts){return parts.map(p=>p[0]?'<span class="seg '+p[0]+'">'+p[1]+'</span>':p[1]).join(' ')}
+const ESS={P:{name:'Purpose',c:'var(--p)'},A:{name:'Audience',c:'var(--a)'},F:{name:'Format',c:'var(--f)'},R:{name:'Requirements',c:'var(--r)'}};
+
+/* ---------- CONFIG ---------- */
+const PATIENTS=[
+  {name:'Daniel',ini:'D',col:'#E0532A',sub:'Wants his English essay to sound stronger',
+   prompt:[['','make it better']],
+   weak:'<p>Of course! Here are 10 ways to make anything better:</p><ol><li>Set clear goals.</li><li>Stay positive.</li><li>Ask for feedback.</li><li>Practise every day.</li></ol><p>...and six more. Let me know what you would like to improve!</p>',
+   missing:['P','A','F','R'],
+   why:{P:'Better how? Better what? There is no job and no topic.',A:'Nothing says who Daniel is or who will read it.',F:'No shape for the answer: one fix, three options, a list?',R:'No rules, so the AI could rewrite his whole essay.'},
+   tx:[
+    {t:'Please please make my essay a lot better because I really need good marks this term and I have worked so hard on it.',fb:'Longer, but it still does not say better how, for whom, or in what shape. Feelings are not instructions.'},
+    {t:'Make the first sentence of my English essay grab the reader.',fb:'Better. The AI now knows the job, but not Daniel’s level, what shape he wants, or that it must not rewrite his work.'},
+    {ok:true,fix:[['P','Make the first sentence of my English essay on social media and friendship grab the reader.'],['A','I am in Grade 10, and my teacher is marking it.'],['F','Give me three options to choose from.'],['R','Keep my argument the same and do not rewrite the rest of the paragraph.']]}
+   ],
+   good:'<p>Here are three ways to open your paragraph:</p><ol><li>“Most of us have more friends online than could ever fit in a classroom, so why do so many teenagers say they feel alone?”</li><li>“A like takes less than a second. A real friendship still takes time.”</li><li>“Social media promised to bring us closer. For many teenagers, it has done the opposite.”</li></ol><p>Which one sounds most like you? I have left the rest of your paragraph as it is.</p>'},
+  {name:'Liam',ini:'L',col:'#2B74DB',sub:'Stuck on the quadratic formula before a Maths test',
+   prompt:[['P','Explain how to solve quadratic equations using the formula.'],['F','Go step by step'],['R','and keep it under 200 words.']],
+   weak:'<p>Given ax² + bx + c = 0, the solutions are x = (−b ± √(b² − 4ac)) ÷ 2a, derived by completing the square on the general form. The discriminant Δ = b² − 4ac determines the nature of the roots: Δ &gt; 0 yields two distinct real roots, Δ = 0 a repeated root, and Δ &lt; 0 a conjugate pair of non-real roots.</p>',
+   missing:['A'],
+   why:{P:'“Explain how to solve quadratic equations using the formula” is a clear Purpose.',A:'Nothing says who Liam is, so the AI wrote for a university maths student.',F:'“Go step by step” is the Format.',R:'“Keep it under 200 words” is a Requirement.'},
+   tx:[
+    {t:'Explain how to solve quadratic equations using the formula. Go step by step, keep it under 200 words, and put it in a table.',fb:'It already had a Format. Adding a table does not fix the real problem: the AI still does not know who it is talking to.'},
+    {t:'Explain it simply.',fb:'“Simply” hints at Audience, but this throws away the step-by-step Format and the word limit. Say who you are instead.'},
+    {ok:true,fix:[['P','Explain how to solve quadratic equations using the formula.'],['A','I am in Grade 10. I can factorise, but I get lost with the formula.'],['F','Go step by step with one worked example'],['R','and keep it under 200 words.']]}
+   ],
+   good:'<p>Let us solve x² + 5x + 6 = 0 together.</p><ol><li>Spot a, b and c: a = 1, b = 5, c = 6.</li><li>Write the formula: x = (−b ± √(b² − 4ac)) ÷ 2a</li><li>Do the part under the root first: 25 − 24 = 1.</li><li>√1 = 1, so x = (−5 ± 1) ÷ 2.</li><li>Two answers: x = −2 or x = −3.</li></ol><p>You can factorise this one too: (x + 2)(x + 3) = 0 gives the same answers. That is a great way to check yourself.</p>'},
+  {name:'Zinhle',ini:'Z',col:'#8A3CC2',sub:'Has to speak at a Grade 8 assembly on Friday',
+   prompt:[['P','I have to give a speech about being kind online'],['A','at our Grade 8 assembly.'],['','Help me.']],
+   weak:'<p><b>The Importance of Kindness in Today’s Digital Age</b></p><p>Good morning, ladies and gentlemen, teachers and fellow learners. In today’s digital age, kindness is more important than ever before. As Mahatma Gandhi once said, kindness is the language that the deaf can hear and the blind can see...</p><p style="color:var(--mute)">(The speech continues for another 640 words.)</p>',
+   missing:['F','R'],
+   why:{P:'“A speech about being kind online” is a clear Purpose.',A:'“Our Grade 8 assembly” tells the AI who will be listening.',F:'Nothing says how long it should be or what shape she wants, so it wrote a five-minute speech.',R:'No rules, so the AI wrote the whole thing, full of clichés, and put a quote in Gandhi’s mouth that he never actually said.'},
+   tx:[
+    {t:'I have to give a speech about being kind online at our Grade 8 assembly. Help me. Make it really good and inspiring.',fb:'“Good and inspiring” is the genie problem again. The AI will guess, and guess long.'},
+    {t:'I have to give a speech about being kind online at our Grade 8 assembly. Write the whole speech so it takes under two minutes.',fb:'The length helps, but now the AI writes it all for her. She would be reading someone else’s words to the whole of Grade 8.'},
+    {ok:true,fix:[['P','I have to give a speech about being kind online'],['A','at our Grade 8 assembly.'],['F','Give me an outline: an opening story and three points, for a speech under two minutes.'],['R','Do not write the speech for me, and avoid clichés like “in today’s digital age”.']]}
+   ],
+   good:'<p>Here is an outline for a speech under two minutes:</p><ul><li><b>Opening story (20 seconds):</b> a time one comment online changed someone’s day, for better or worse. Your own story will land best.</li><li><b>Point 1:</b> Screens make it easy to forget there is a real person on the other side.</li><li><b>Point 2:</b> Staying silent is a choice too. Not joining in matters.</li><li><b>Point 3:</b> One kind reply can change how a whole group chat goes.</li><li><b>Close:</b> ask everyone to send one kind message before the end of the day.</li></ul><p>Now try writing your opening story in three sentences, and I will give you feedback.</p>'}
+];
+/* ---------- ENGINE ---------- */
+const $=id=>document.getElementById(id);
+let pi,picked,firstTry,txTries,order;
+const essOrder=['P','A','F','R'];
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+function header(){
+  $('dots').innerHTML=PATIENTS.map((p,i)=>`<i class="${i<pi?'done':i===pi?'on':''}"></i>`).join('');
+  $('step').textContent=pi<PATIENTS.length?'Patient '+(pi+1)+' of 3':'Discharged';
+}
+const txText=t=>t.ok?t.fix.map(x=>x[1]).join(' '):t.t;
+async function open(i){
+  pi=i;picked=new Set();txTries=0;header();
+  const P=PATIENTS[i];
+  $('inner').innerHTML=`<div class="chart"><span class="av" style="background:${P.col}">${P.ini}</span><div><h2>${P.name}</h2><p>${P.sub}</p></div></div><div class="chat" id="chat"></div><div id="stage"></div>`;
+  $('scroll').scrollTop=0;
+  const chat=makeChat($('chat'));
+  await chat.add('me',segs(P.prompt.map(p=>['',p[1]])),{who:P.name.toUpperCase()});
+  await chat.add('ai',P.weak,{who:'AI'});
+  diagnose();
+}
+function diagnose(){
+  $('stage').innerHTML=`<p class="q">Which Essentials are missing from ${PATIENTS[pi].name}’s prompt?</p><p class="sub" style="margin-top:2px">Tap every one that is missing.</p><div class="chips">${essOrder.map(k=>`<button class="chip2" style="--cc:${ESS[k].c}" aria-pressed="false" data-k="${k}">${ESS[k].name}</button>`).join('')}</div><div><button class="btn primary" id="check" disabled>Check my diagnosis</button></div>`;
+}
+function check(){
+  const P=PATIENTS[pi];const miss=new Set(P.missing);
+  const right=essOrder.every(k=>picked.has(k)===miss.has(k));
+  if(right&&!firstTry.has(pi))firstTry.set(pi,true);else if(!firstTry.has(pi))firstTry.set(pi,false);
+  document.querySelectorAll('.chip2').forEach(c=>c.disabled=true);
+  const fb=essOrder.map(k=>{const ok=picked.has(k)===miss.has(k);
+    const head=miss.has(k)?ESS[k].name+' is missing.':ESS[k].name+' is already there.';
+    return `<div class="fbi" style="--cc:${ESS[k].c}"><span class="mk ${ok?'ok':'no'}">${ok?'✓':'✗'}</span><b>${head}</b> ${P.why[k]}</div>`}).join('');
+  $('check').parentElement.remove();
+  const d=document.createElement('div');d.style.display='grid';d.style.gap='12px';
+  d.innerHTML=`<p class="verdict"><b>${right?'Spot on.':'Not quite. Here is the full diagnosis.'}</b></p><div class="fb">${fb}</div><p class="q">Choose the treatment.</p><p class="sub" style="margin-top:2px">Which rewrite fixes ${P.name}’s prompt?</p><div class="tx" id="tx"></div><div id="txfb"></div>`;
+  $('stage').appendChild(d);
+  order=shuffle(P.tx);
+  $('tx').innerHTML=order.map((t,j)=>`<button class="btn" data-t="${j}">${txText(t)}</button>`).join('');
+  d.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});
+}
+async function treat(j,btn){
+  const P=PATIENTS[pi],t=order[j];txTries++;
+  if(!t.ok){btn.classList.add('wrong');btn.disabled=true;$('txfb').innerHTML=`<div class="coach" style="border-color:var(--bad)">${t.fb} Try another.</div>`;return}
+  document.querySelectorAll('#tx .btn').forEach(b=>b.disabled=true);btn.classList.add('right');
+  $('txfb').innerHTML='';
+  const box=document.createElement('div');box.style.display='grid';box.style.gap='10px';
+  box.innerHTML=`<p class="q">After treatment</p><div class="chat" id="chat2"></div>`;
+  $('stage').appendChild(box);box.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});
+  const c2=makeChat($('chat2'));
+  await c2.add('me',segs(t.fix),{who:P.name.toUpperCase()});
+  await c2.add('ai',P.good,{who:'AI'});
+  const added=P.missing.map(k=>`<span class="ess" style="--c:${ESS[k].c}">${ESS[k].name}</span>`).join(' ');
+  const n=document.createElement('div');n.style.display='grid';n.style.gap='10px';
+  n.innerHTML=`<div class="coach">Same AI. ${txTries===1?'You picked the right treatment first time. ':''}The only change was what ${P.name} added: ${added}</div><div class="next"><button class="btn primary" id="next">${pi<PATIENTS.length-1?'Next patient':'See the discharge report'}</button></div>`;
+  $('stage').appendChild(n);
+}
+function discharge(){
+  pi=PATIENTS.length;header();
+  const n=[...firstTry.values()].filter(Boolean).length;
+  $('inner').innerHTML=`<h2 style="font-size:clamp(22px,4vw,30px);letter-spacing:-.02em;line-height:1.1;margin:8px 0 0">Three patients, discharged.</h2>
+  <p style="margin:0;color:var(--mute)">You diagnosed ${n} of 3 correctly on the first try.</p>
+  <div class="summary">${PATIENTS.map(p=>`<div class="row"><span class="av" style="background:${p.col}">${p.ini}</span><span><b>${p.name}</b> was missing ${p.missing.length===4?'all four':p.missing.map(k=>ESS[k].name).join(' and ')}.</span><span class="miss">${p.missing.map(k=>`<span style="--cc:${ESS[k].c}"></span>`).join('')}</span></div>`).join('')}</div>
+  <div class="coach">Every weak prompt was missing something the AI could not guess. Before you send your next prompt, run the check yourself: <b>Purpose, Audience, Format, Requirements.</b></div>
+  <div><button class="btn" id="restart">Run the clinic again</button></div>`;
+  $('scroll').scrollTop=0;
+}
+document.addEventListener('click',e=>{
+  const c=e.target.closest('.chip2');
+  if(c&&!c.disabled){const k=c.dataset.k;picked.has(k)?picked.delete(k):picked.add(k);c.setAttribute('aria-pressed',picked.has(k));$('check').disabled=picked.size===0;return}
+  if(e.target.closest('#check')){check();return}
+  const t=e.target.closest('#tx .btn');if(t&&!t.disabled){treat(+t.dataset.t,t);return}
+  if(e.target.closest('#next')){pi<PATIENTS.length-1?open(pi+1):discharge();return}
+  if(e.target.closest('#restart')){firstTry=new Map();open(0)}
+});
+firstTry=new Map();
+const sc=document.createElement('div');sc.className='screen';
+sc.innerHTML=`<h2>The Prompt Clinic is open.</h2><p>Three patients are waiting. Each one sent a weak prompt and got a weak answer.</p><p class="lede">Your job: work out what is missing, choose the treatment, and see what changes. The first patient sent a message you might recognise.</p><div><button class="btn primary" id="begin">See the first patient</button></div>`;
+$('main').appendChild(sc);
+document.getElementById('begin').addEventListener('click',()=>{sc.remove();open(0)});
+}
+</script>
+</body>
+</html>
